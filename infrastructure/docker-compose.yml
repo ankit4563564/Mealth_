@@ -1,0 +1,52 @@
+services:
+  postgres:
+    image: postgres:16.4-alpine
+    container_name: mealth-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-mealth}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-mealth_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-mealth}
+    ports:
+      - "127.0.0.1:5432:5432"
+    command:
+      - "postgres"
+      - "-c"
+      - "max_connections=50"
+      - "-c"
+      - "shared_buffers=128MB"
+      - "-c"
+      - "work_mem=4MB"
+    volumes:
+      - mealth_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-mealth} -d ${POSTGRES_DB:-mealth}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7.4-alpine
+    container_name: mealth-redis
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:6379:6379"
+    command:
+      - "redis-server"
+      - "--maxmemory"
+      - "128mb"
+      - "--maxmemory-policy"
+      - "noeviction"
+      - "--save"
+      - ""
+    volumes:
+      - mealth_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  mealth_postgres_data:
+  mealth_redis_data:
